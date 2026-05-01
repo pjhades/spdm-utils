@@ -46,8 +46,7 @@ const SPDM_EMU_HEADER_LEN: usize = 12;
 const TCP_CHUNK_SIZE: usize = 4096;
 
 static CLIENT_CONNECTION: Lazy<Mutex<Option<TcpStream>>> = Lazy::new(|| Mutex::new(None));
-static SOCKET_TRANSPORT: Lazy<Mutex<u32>> =
-    Lazy::new(|| Mutex::new(SOCKET_TRANSPORT_TYPE_PCI_DOE));
+static SOCKET_TRANSPORT: Lazy<Mutex<u32>> = Lazy::new(|| Mutex::new(SOCKET_TRANSPORT_TYPE_PCI_DOE));
 
 fn transport_layer_to_socket_type(t: TransportLayer) -> u32 {
     match t {
@@ -175,22 +174,16 @@ unsafe extern "C" fn tclient_receive_message(
     _context: *mut c_void,
     message_size: *mut usize,
     msg_buf_ptr: *mut *mut c_void,
-    timeout: u64,
+    _timeout: u64,
 ) -> u32 {
     match &mut *CLIENT_CONNECTION.lock().unwrap() {
         Some(stream) => {
             let message = unsafe { *msg_buf_ptr as *mut u8 };
             let msg_buf = unsafe { from_raw_parts_mut(message, SEND_RECEIVE_BUFFER_LEN) };
 
-            if timeout == 0 {
-                stream
-                    .set_read_timeout(None)
-                    .expect("Couldn't set read timeout");
-            } else {
-                stream
-                    .set_read_timeout(Some(Duration::from_micros(timeout)))
-                    .expect("Couldn't set read timeout");
-            }
+            stream
+                .set_read_timeout(Some(Duration::from_secs(10)))
+                .expect("Couldn't set read timeout");
 
             let mut header = [0u8; SPDM_EMU_HEADER_LEN];
             if let Err(e) = stream.read_exact(&mut header) {

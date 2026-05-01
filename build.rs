@@ -91,6 +91,7 @@ fn main() {
     }
 
     builder = builder.clang_arg("-DLIBSPDM_RECORD_TRANSCRIPT_DATA_SUPPORT=1");
+    builder = builder.clang_arg("-DLIBSPDM_SLH_DSA_SHA2_128S_SUPPORT=1");
 
     let bindings = builder
         .parse_callbacks(Box::new(bindgen::CargoCallbacks::new()))
