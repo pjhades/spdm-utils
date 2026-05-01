@@ -37,6 +37,7 @@ mod socket_client;
 mod socket_server;
 mod storage_standards;
 mod tcg_concise_evidence_binding;
+mod tcp_client;
 mod test_suite;
 mod usb_i2c;
 
@@ -99,6 +100,12 @@ struct Args {
     /// Use the Socket Client backend
     #[arg(long)]
     socket_client: bool,
+
+    /// Use the TCP Client backend (requester) and connect to the responder
+    /// at the given address (e.g. `127.0.0.1:5555`). The wire framing is
+    /// determined by `--spdm-transport-protocol` (no spdm-emu prefix).
+    #[arg(long, value_name = "ADDR")]
+    tcp_client: Option<String>,
 
     /// Allow QEMU to connect to SPDM-Utils SPDM server (Responder only)
     #[arg(long)]
@@ -696,6 +703,9 @@ async fn main() -> Result<(), ()> {
     cli.socket_client.then(|| {
         count += 1;
     });
+    if cli.tcp_client.is_some() {
+        count += 1;
+    }
     cli.qemu_server.then(|| {
         count += 1;
     });
@@ -739,6 +749,11 @@ async fn main() -> Result<(), ()> {
         socket_server::register_device(cntx_ptr, cli.server_persist)?;
     } else if cli.socket_client {
         socket_client::register_device(cntx_ptr)?;
+    } else if let Some(addr) = cli.tcp_client.as_deref() {
+        let transport = cli
+            .spdm_transport_protocol
+            .unwrap_or(spdm::TransportLayer::Doe);
+        tcp_client::register_device(cntx_ptr, addr, transport)?;
     } else if cli.usb_i2c {
         if let Some(proto) = cli.spdm_transport_protocol
             && proto != spdm::TransportLayer::Mctp
